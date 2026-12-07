@@ -49,6 +49,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
 
       - name: Build debug APK
         run: |
@@ -72,5 +74,6 @@ jobs:
           name: turan-messenger-debug-apk
           path: |
             **/build/outputs/apk/**/*.apk
+            **/build/intermediates/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
