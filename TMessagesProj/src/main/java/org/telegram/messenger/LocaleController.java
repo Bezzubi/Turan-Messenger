@@ -742,16 +742,18 @@ public class LocaleController {
                 }
             } else {
                 // Turan Messenger: Kyrgyz is the default language on first launch.
-                // The full string pack is downloaded from the server (works before login).
-                currentInfo = getLanguageFromDict("ky");
+                // Uses the community pack https://t.me/setlanguage/kyrgyzstan (an "unofficial"
+                // language, key "unofficial_kyrgyzstan"); the pack is downloaded from the
+                // server on first launch and works before login.
+                currentInfo = getLanguageFromDict("unofficial_kyrgyzstan");
                 if (currentInfo == null) {
                     currentInfo = new LocaleInfo();
                     currentInfo.name = "Кыргызча";
                     currentInfo.nameEnglish = "Kyrgyz";
-                    currentInfo.shortName = "ky";
+                    currentInfo.shortName = "kyrgyzstan";
                     currentInfo.pluralLangCode = "ky";
                     currentInfo.baseLangCode = "";
-                    currentInfo.pathToFile = "remote";
+                    currentInfo.pathToFile = "unofficial";
                     currentInfo.serverIndex = Integer.MAX_VALUE;
                 }
                 override = true;
