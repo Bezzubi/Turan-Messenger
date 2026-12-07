@@ -57,11 +57,20 @@ jobs:
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" \
             --stacktrace --no-daemon
 
+      - name: Show where the APK is
+        if: always()
+        run: |
+          echo "--- APK files:"
+          find . -name '*.apk' -not -path './.git/*' -printf '%p  %s bytes\n'
+          echo "::notice title=APK files::$(find . -name '*.apk' -not -path './.git/*' -printf '%p(%s) ' | head -c 900)"
+          echo "::notice title=outputs dir::$(ls -R TMessagesProj_App/build/outputs 2>&1 | head -c 900 | tr '\n' ' ')"
+
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: turan-messenger-debug-apk
-          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          path: |
+            **/build/outputs/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
