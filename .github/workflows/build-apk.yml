@@ -42,10 +42,25 @@ jobs:
           "$SDKMANAGER" "build-tools;36.0.0" "platforms;android-36" "platform-tools" \
             "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1"
 
-      - name: Build only for arm64 (faster)
+      - name: Build for 32-bit and 64-bit ARM phones (no x86, faster)
         run: |
-          sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "arm64-v8a"/' TMessagesProj_App/build.gradle
+          sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "armeabi-v7a", "arm64-v8a"/' TMessagesProj_App/build.gradle
           grep -n 'abiFilters' TMessagesProj_App/build.gradle
+
+      - name: Put Telegram API keys into the app (from repository secrets, never from the code)
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+        run: |
+          if [[ "$TG_API_ID" =~ ^[0-9]+$ ]] && [[ "$TG_API_HASH" =~ ^[0-9a-f]{32}$ ]]; then
+            F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+            sed -i "s/public static int APP_ID = [0-9]*;/public static int APP_ID = ${TG_API_ID};/" "$F"
+            sed -i "s/public static String APP_HASH = \"[0-9a-f]*\";/public static String APP_HASH = \"${TG_API_HASH}\";/" "$F"
+            grep -q "APP_ID = ${TG_API_ID};" "$F" && grep -q "APP_HASH = \"${TG_API_HASH}\";" "$F"
+            echo "::notice title=API keys::own API keys were put into the build"
+          else
+            echo "::warning title=API keys::secrets TG_API_ID / TG_API_HASH are missing or invalid, building with the default keys"
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -55,7 +70,7 @@ jobs:
       - name: Build debug APK
         run: |
           ./gradlew :TMessagesProj_App:assembleAfatDebug \
-            -Pandroid.injected.build.abi=arm64-v8a \
+            -Pandroid.injected.build.abi=armeabi-v7a,arm64-v8a \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" \
             --stacktrace --no-daemon
 
