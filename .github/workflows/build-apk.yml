@@ -1,6 +1,8 @@
 name: Build APK
 
-# Builds a debug APK (arm64) of Turan Messenger and uploads it as an artifact.
+# Builds debug APKs of Turan Messenger and uploads them as artifacts, one APK per processor type:
+#   turan-messenger-arm64-v8a   - modern 64-bit phones
+#   turan-messenger-armeabi-v7a - 32-bit phones (also runs on most 64-bit phones)
 # Starts by itself on every push to a claude/** branch, or manually: Actions > Build APK > Run workflow.
 on:
   push:
@@ -13,10 +15,16 @@ concurrency:
 
 jobs:
   build:
+    name: build (${{ matrix.abi }})
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a]
     env:
       ANDROID_NDK_VERSION: 27.2.12479018
+      ABI: ${{ matrix.abi }}
     steps:
       - name: Free disk space
         run: |
@@ -42,9 +50,9 @@ jobs:
           "$SDKMANAGER" "build-tools;36.0.0" "platforms;android-36" "platform-tools" \
             "ndk;${ANDROID_NDK_VERSION}" "cmake;3.22.1"
 
-      - name: Build for 32-bit and 64-bit ARM phones (no x86, faster)
+      - name: Build for one processor type only (faster)
         run: |
-          sed -i 's/abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"/abiFilters "armeabi-v7a", "arm64-v8a"/' TMessagesProj_App/build.gradle
+          sed -i "s/abiFilters \"armeabi-v7a\", \"arm64-v8a\", \"x86\", \"x86_64\"/abiFilters \"${ABI}\"/" TMessagesProj_App/build.gradle
           grep -n 'abiFilters' TMessagesProj_App/build.gradle
 
       - name: Put Telegram API keys into the app (from repository secrets, never from the code)
@@ -70,23 +78,28 @@ jobs:
       - name: Build debug APK
         run: |
           ./gradlew :TMessagesProj_App:assembleAfatDebug \
-            -Pandroid.injected.build.abi=armeabi-v7a,arm64-v8a \
+            -Pandroid.injected.build.abi=${ABI} \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" \
             --stacktrace --no-daemon
 
-      - name: Show where the APK is
+      - name: Check what is inside the APK
         if: always()
         run: |
-          echo "--- APK files:"
-          find . -name '*.apk' -not -path './.git/*' -printf '%p  %s bytes\n'
-          echo "::notice title=APK files::$(find . -name '*.apk' -not -path './.git/*' -printf '%p(%s) ' | head -c 900)"
-          echo "::notice title=outputs dir::$(ls -R TMessagesProj_App/build/outputs 2>&1 | head -c 900 | tr '\n' ' ')"
+          APK=$(find . -path ./.git -prune -o -name 'app.apk' -print | head -1)
+          echo "APK: $APK"
+          if [ -n "$APK" ]; then
+            LIBS=$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort | uniq -c | tr '\n' ' ')
+            SIZE=$(stat -c %s "$APK")
+            echo "::notice title=APK ${ABI}::${APK} size=${SIZE} native-libs-per-abi: ${LIBS}"
+          else
+            echo "::warning title=APK ${ABI}::app.apk not found"
+          fi
 
       - name: Upload APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: turan-messenger-debug-apk
+          name: turan-messenger-${{ matrix.abi }}
           path: |
             **/build/outputs/apk/**/*.apk
             **/build/intermediates/apk/**/*.apk
