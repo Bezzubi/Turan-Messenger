@@ -78,14 +78,13 @@ jobs:
       - name: Build debug APK
         run: |
           ./gradlew :TMessagesProj_App:assembleAfatDebug \
-            -Pandroid.injected.build.abi=${ABI} \
             -Dorg.gradle.jvmargs="-Xmx8g -XX:MaxMetaspaceSize=1g" \
             --stacktrace --no-daemon
 
       - name: Check what is inside the APK
         if: always()
         run: |
-          APK=$(find . -path ./.git -prune -o -name 'app.apk' -print | head -1)
+          APK=$(find . -path ./.git -prune -o -path '*/build/outputs/apk/*' -name '*.apk' -print | head -1)
           echo "APK: $APK"
           if [ -n "$APK" ]; then
             LIBS=$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort | uniq -c | tr '\n' ' ')
@@ -97,6 +96,9 @@ jobs:
               ALIGN=$("$BT/zipalign" -c -P 16 4 "$APK" >/dev/null 2>&1 && echo aligned || echo NOT-aligned)
               BADGE=$("$BT/aapt2" dump badging "$APK" 2>/dev/null | grep -E "^(package:|application-label:|sdkVersion|targetSdkVersion)" | tr '\n' ' ')
               echo "::notice title=APK check ${ABI}::${SIGN} | ${ALIGN} | ${BADGE}"
+              CERT=$("$BT/apksigner" verify --print-certs "$APK" 2>&1 | grep -E 'certificate (DN|SHA-256)|key (algorithm|size)|signature algorithm' | head -6 | tr '\n' ' ')
+              FLAGS=$("$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>/dev/null | grep -Ei 'testOnly|debuggable|extractNativeLibs|isSplitRequired|requiredSplitTypes|minSdkVersion|targetSdkVersion' | sed 's/^ *//' | tr '\n' ' ')
+              echo "::notice title=APK details ${ABI}::${CERT} | ${FLAGS}"
             fi
           else
             echo "::warning title=APK ${ABI}::app.apk not found"
@@ -109,6 +111,5 @@ jobs:
           name: turan-messenger-${{ matrix.abi }}
           path: |
             **/build/outputs/apk/**/*.apk
-            **/build/intermediates/apk/**/*.apk
           if-no-files-found: error
           retention-days: 14
