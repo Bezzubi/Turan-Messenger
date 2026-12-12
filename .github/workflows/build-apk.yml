@@ -3,10 +3,8 @@ name: Build APK
 # Builds debug APKs of Turan Messenger and uploads them as artifacts, one APK per processor type:
 #   turan-messenger-arm64-v8a   - modern 64-bit phones
 #   turan-messenger-armeabi-v7a - 32-bit phones (also runs on most 64-bit phones)
-# Starts by itself on every push to a claude/** branch, or manually: Actions > Build APK > Run workflow.
+# Debug builds, manual start only: Actions > Build APK > Run workflow. (The final APK comes from "Build Turan APK (standalone)".)
 on:
-  push:
-    branches: ['claude/**']
   workflow_dispatch:
 
 concurrency:
