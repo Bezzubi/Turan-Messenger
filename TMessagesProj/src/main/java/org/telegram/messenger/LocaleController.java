@@ -1509,6 +1509,9 @@ public class LocaleController {
     // deprecated: String key is no longer necessary
     @Deprecated
     public static String getString(String key, @StringRes int res) {
+        if (res == R.string.AppName || res == R.string.AppNameBeta) {
+            return "Turan"; // a language pack may still say "Telegram"
+        }
         return getInstance().getStringInternal(key, res);
     }
 

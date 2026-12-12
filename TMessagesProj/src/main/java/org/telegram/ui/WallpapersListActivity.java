@@ -1393,11 +1393,16 @@ public class WallpapersListActivity extends BaseFragment implements Notification
         if (currentType == TYPE_ALL) {
             if (turanWallpapers == null) {
                 turanWallpapers = createTuranWallpapers();
-            } else {
-                wallPapers.removeAll(turanWallpapers);
             }
-            int turanIndex = Math.min(wallPapers.indexOf(catsWallpaper) + 1, wallPapers.size());
-            wallPapers.addAll(turanIndex, turanWallpapers);
+            // Turan shows only its own wallpapers: no standard Telegram ones (server list, colors, default cats)
+            for (int i = wallPapers.size() - 1; i >= 0; i--) {
+                Object item = wallPapers.get(i);
+                if (item instanceof TLRPC.TL_wallPaper || item == catsWallpaper || turanWallpapers.contains(item)
+                        || item instanceof ColorWallpaper && item != addedColorWallpaper) {
+                    wallPapers.remove(i);
+                }
+            }
+            wallPapers.addAll(turanWallpapers);
         }
         updateRows();
     }
@@ -1965,7 +1970,8 @@ public class WallpapersListActivity extends BaseFragment implements Notification
                                 }
                             } else if (object instanceof FileWallpaper) {
                                 FileWallpaper fileWallpaper = (FileWallpaper) object;
-                                if (selectedBackgroundSlug.equals(fileWallpaper.slug)) {
+                                if (selectedBackgroundSlug.equals(fileWallpaper.slug)
+                                        || (Theme.DEFAULT_BACKGROUND_SLUG.equals(selectedBackgroundSlug) || TextUtils.isEmpty(selectedBackgroundSlug)) && (TURAN_SLUG_PREFIX + "swallows").equals(fileWallpaper.slug)) {
                                     selectedWallpaper = object;
                                 } else {
                                     selectedWallpaper = null;

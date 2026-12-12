@@ -128,6 +128,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
+import org.telegram.messenger.TuranStrings;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
@@ -3458,7 +3459,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             } else {
                 statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
                 statusDrawable.center = true;
-                logoDrawable = context.getResources().getDrawable(R.drawable.telegram_logo_2).mutate();
+                logoDrawable = new TuranWordmarkDrawable("Turan");
                 logoDrawable.setBounds(0, dp(2), logoDrawable.getIntrinsicWidth(), dp(2) + logoDrawable.getIntrinsicHeight());
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
@@ -13675,6 +13676,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             presentFragment(new ChatActivity(args));
         });
+        io.addGap();
+        io.add(R.drawable.msg_background, TuranStrings.chatWallpapers(), () -> {
+            presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
+        });
+        io.add(R.drawable.msg_customize, TuranStrings.chatAppearance(), () -> {
+            presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+        });
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }
@@ -14676,5 +14684,54 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_dialogButtonSelector);
         keys.add(Theme.key_actionBarDefaultSubmenuItem);
         keys.add(Theme.key_actionBarDefaultSubmenuBackground);
+    }
+
+    /** The "Turan" word mark of the chat list header; it is tinted like the old logo image (color filter, multiply). */
+    private static class TuranWordmarkDrawable extends android.graphics.drawable.Drawable {
+        private final String text;
+        private final android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int width;
+        private final int height;
+
+        TuranWordmarkDrawable(String text) {
+            this.text = text;
+            paint.setTypeface(AndroidUtilities.bold());
+            paint.setTextSize(dp(25));
+            paint.setColor(0xffffffff);
+            width = (int) Math.ceil(paint.measureText(text)) + dp(2);
+            height = dp(30);
+        }
+
+        @Override
+        public void draw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+            final android.graphics.Rect b = getBounds();
+            canvas.drawText(text, b.left, b.top + dp(22), paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@androidx.annotation.Nullable android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return width;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return height;
+        }
     }
 }
